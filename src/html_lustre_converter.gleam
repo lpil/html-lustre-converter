@@ -68,7 +68,7 @@ fn parse_bool(bool: String, mode: BoolMode) -> Result(Bool, Nil) {
 }
 
 fn print_text(t: String) -> Document {
-  print_fn("html.text", [print_string(t)])
+  print_call("html.text", [print_string(t)])
 }
 
 fn print_string(t: String) -> Document {
@@ -147,19 +147,19 @@ fn print_svg_element(
     | // Lighting elements
       "fedistantlight"
     | "fepointlight"
-    | "fespotlight" -> print_fn("svg." <> tag, [attributes])
+    | "fespotlight" -> print_call("svg." <> tag, [attributes])
 
     "textarea" -> {
       let content = print_string(get_text_content(children))
-      print_fn("text." <> tag, [attributes, content])
+      print_call("text." <> tag, [attributes, content])
     }
 
     "text" -> {
       let content = print_string(get_text_content(children))
-      print_fn("svg." <> tag, [attributes, content])
+      print_call("svg." <> tag, [attributes, content])
     }
 
-    "use" -> print_fn("svg.use_", [attributes])
+    "use" -> print_call("svg.use_", [attributes])
 
     // SVG container elements
     "defs"
@@ -183,13 +183,13 @@ fn print_svg_element(
       "lineargradient"
     | "radialgradient" -> {
       let children = wrap(print_children(children, ws, Svg), "[", "]")
-      print_fn("svg." <> string.replace(tag, "-", "_"), [attributes, children])
+      print_call("svg." <> string.replace(tag, "-", "_"), [attributes, children])
     }
 
     _ -> {
       let children = wrap(print_children(children, ws, Svg), "[", "]")
       let tag = print_string(tag)
-      print_fn("element", [tag, attributes, children])
+      print_call("element", [tag, attributes, children])
     }
   }
 }
@@ -220,7 +220,7 @@ fn print_element(
     | "param"
     | "source"
     | "track"
-    | "wbr" -> print_fn("html." <> tag, [attributes])
+    | "wbr" -> print_call("html." <> tag, [attributes])
 
     "a"
     | "abbr"
@@ -318,7 +318,7 @@ fn print_element(
     | "var"
     | "video" -> {
       let children = wrap(print_children(children, ws, Html), "[", "]")
-      print_fn("html." <> tag, [attributes, children])
+      print_call("html." <> tag, [attributes, children])
     }
 
     "svg" -> {
@@ -327,24 +327,24 @@ fn print_element(
         |> wrap("[", "]")
 
       let children = wrap(print_children(children, ws, Svg), "[", "]")
-      print_fn("svg.svg", [attributes, children])
+      print_call("svg.svg", [attributes, children])
     }
 
     "pre" -> {
       let children =
         wrap(print_children(children, PreserveWhitespace, Html), "[", "]")
-      print_fn("html." <> tag, [attributes, children])
+      print_call("html." <> tag, [attributes, children])
     }
 
     "script" | "style" | "textarea" | "title" | "option" -> {
       let content = print_string(get_text_content(children))
-      print_fn("html." <> tag, [attributes, content])
+      print_call("html." <> tag, [attributes, content])
     }
 
     _ -> {
       let children = wrap(print_children(children, ws, Html), "[", "]")
       let tag = print_string(tag)
-      print_fn("element", [tag, attributes, children])
+      print_call("element", [tag, attributes, children])
     }
   }
 }
@@ -528,17 +528,17 @@ fn print_attribute(attribute: #(String, String), mode: OutputMode) -> Document {
     | "value"
     | "wrap" -> {
       let name = string.replace(attribute.0, each: "-", with: "_")
-      print_fn("attribute." <> name, [print_string(attribute.1)])
+      print_call("attribute." <> name, [print_string(attribute.1)])
     }
 
     "viewbox" ->
-      print_fn("attribute", [
+      print_call("attribute", [
         doc.from_string("\"viewBox\""),
         print_string(attribute.1),
       ])
 
     "type" | "as" ->
-      print_fn("attribute." <> attribute.0 <> "_", [print_string(attribute.1)])
+      print_call("attribute." <> attribute.0 <> "_", [print_string(attribute.1)])
 
     "alpha"
     | "autocorrect"
@@ -564,7 +564,7 @@ fn print_attribute(attribute: #(String, String), mode: OutputMode) -> Document {
     | "shadowrootclonable"
     | "shadowrootdelegatesfocus"
     | "shadowrootserializable" ->
-      print_fn("attribute." <> attribute.0, [doc.from_string("True")])
+      print_call("attribute." <> attribute.0, [doc.from_string("True")])
 
     "aria-colcount"
     | "aria-colindex"
@@ -588,14 +588,14 @@ fn print_attribute(attribute: #(String, String), mode: OutputMode) -> Document {
     | "width" -> {
       case mode {
         Svg ->
-          print_fn("attribute", [
+          print_call("attribute", [
             print_string(attribute.0),
             print_string(attribute.1),
           ])
 
         Html -> {
           let name = string.replace(attribute.0, each: "-", with: "_")
-          print_fn("attribute." <> name, [doc.from_string(attribute.1)])
+          print_call("attribute." <> name, [doc.from_string(attribute.1)])
         }
       }
     }
@@ -614,7 +614,7 @@ fn print_attribute(attribute: #(String, String), mode: OutputMode) -> Document {
     | "writingsuggestions" -> {
       let name = string.replace(attribute.0, each: "-", with: "_")
 
-      print_fn("attribute." <> name, [
+      print_call("attribute." <> name, [
         case parse_bool(attribute.1, TrueFalse) {
           Ok(True) | Error(Nil) -> doc.from_string("True")
           Ok(False) -> doc.from_string("False")
@@ -622,7 +622,7 @@ fn print_attribute(attribute: #(String, String), mode: OutputMode) -> Document {
       ])
     }
     "translate" ->
-      print_fn("attribute." <> attribute.0, [
+      print_call("attribute." <> attribute.0, [
         case parse_bool(attribute.1, YesNo) {
           Ok(True) | Error(Nil) -> doc.from_string("True")
           Ok(False) -> doc.from_string("False")
@@ -630,13 +630,13 @@ fn print_attribute(attribute: #(String, String), mode: OutputMode) -> Document {
       ])
 
     "aria-" as namespace <> rest | "data-" as namespace <> rest ->
-      print_fn("attribute." <> string.remove_suffix(namespace, "-"), [
+      print_call("attribute." <> string.remove_suffix(namespace, "-"), [
         print_string(rest),
         print_string(attribute.1),
       ])
 
     _ ->
-      print_fn("attribute", [
+      print_call("attribute", [
         print_string(attribute.0),
         print_string(attribute.1),
       ])
@@ -647,13 +647,16 @@ fn print_style_attribute(input: String) -> Document {
   case print_style_attribute_loop(input, []) {
     Ok([]) -> doc.empty
     Ok([#(name, value)]) ->
-      print_fn("attribute.style", [print_string(name), print_string(value)])
-    Ok(many) -> print_fn("attribute.styles", [print_pair_list(many, [])])
+      print_call("attribute.style", [print_string(name), print_string(value)])
+    Ok(many) -> print_call("attribute.styles", [print_pair_list(many, [])])
 
     // We don't know how to handle this, so we just pass the unaltered text to
     // lustre
     Error(Nil) ->
-      print_fn("attribute", [doc.from_string("\"style\""), print_string(input)])
+      print_call("attribute", [
+        doc.from_string("\"style\""),
+        print_string(input),
+      ])
   }
 }
 
@@ -681,7 +684,23 @@ fn print_style_attribute_loop(
   }
 }
 
-fn print_fn(name: String, arguments: List(Document)) -> Document {
+/// Used to print a function or record constructor call.
+///
+/// ## Examples
+///
+/// To print to following:
+/// 
+/// ```gleam
+/// wibble.wobble("Hello", "Joe!")
+/// ```
+/// 
+/// this function should be used like:
+///
+/// ```gleam
+/// print_call("wibble.wobble", [print_string("Hello"), print_string("Joe!")])
+/// ```
+/// 
+fn print_call(name: String, arguments: List(Document)) -> Document {
   doc.append(doc.from_string(name), wrap(arguments, "(", ")"))
 }
 
